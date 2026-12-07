@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Scanner{% endblock %}
+{% block content %}
+<div class="page-title">
+    <div>
+        <h2>Authorized Network Scanner</h2>
+        <p>Port discovery and service assessment for authorized targets and localhost.</p>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        {% if nmap_available %}
+        <div>
+            <span class="badge sev-low"><i class="bi bi-shield-check"></i> Nmap CLI Active</span>
+            <small class="muted ms-2">{{ nmap_path }}</small>
+        </div>
+        {% else %}
+        <div>
+            <span class="badge sev-low"><i class="bi bi-lightning-charge-fill"></i> Built-in Network Scanner Active</span>
+            <small class="muted ms-2">Automatic fallback ready (No external Nmap installation required).</small>
+        </div>
+        {% endif %}
+    </div>
+
+    <form method="post" class="row g-3">
+        <div class="col-md-9">
+            <label class="form-label fw-semibold">Target IP / Hostname</label>
+            <input name="target" class="form-control" placeholder="127.0.0.1 or localhost" value="{{ request.form.get('target', '127.0.0.1') }}" required>
+            <small class="text-muted">Educational scanner: use on localhost (127.0.0.1) or internal authorized test devices.</small>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <button class="btn btn-primary w-100 py-2">
+                <i class="bi bi-search me-1"></i> Scan Target
+            </button>
+        </div>
+    </form>
+</div>
+
+{% if error %}
+<div class="alert alert-danger mt-4 d-flex align-items-center gap-2">
+    <i class="bi bi-exclamation-octagon-fill"></i>
+    <div>{{ error }}</div>
+</div>
+{% endif %}
+
+{% if result %}
+<div class="panel mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">Discovered Services</h5>
+        <span class="badge sev-medium">{{ result.engine }}</span>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>PORT</th>
+                    <th>PROTOCOL</th>
+                    <th>STATE</th>
+                    <th>DETECTED SERVICE</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in result.ports %}
+                <tr>
+                    <td class="mono fw-bold">{{ p.port }}</td>
+                    <td><span class="badge sev-low">{{ p.protocol|upper }}</span></td>
+                    <td><span class="text-success fw-semibold"><i class="bi bi-circle-fill" style="font-size:7px;vertical-align:middle;"></i> open</span></td>
+                    <td>{{ p.service }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="4" class="empty">No open ports discovered on target.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <details class="mt-3">
+        <summary>Raw Scanner Output</summary>
+        <pre class="raw mt-2">{{ result.raw }}</pre>
+    </details>
+</div>
+{% endif %}
+
+<div class="panel mt-4">
+    <div class="panel-head">
+        <h5>Recent Scan History</h5>
+        <a href="{{ url_for('scan_history') }}">View all history</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>TARGET</th>
+                    <th>TIMESTAMP</th>
+                    <th>OPEN PORTS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in history %}
+                <tr>
+                    <td class="mono">{{ s.target }}</td>
+                    <td>{{ s.timestamp }}</td>
+                    <td><span class="badge sev-low">{{ s.ports_found }} port(s)</span></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="3" class="empty">No scans yet. Enter a target above to start scanning.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

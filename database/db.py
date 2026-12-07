@@ -1,0 +1,8 @@
+import os,sqlite3
+from werkzeug.security import generate_password_hash
+def get_db(path):
+ c=sqlite3.connect(path); c.row_factory=sqlite3.Row; return c
+def init_db(path):
+ os.makedirs(os.path.dirname(path),exist_ok=True); c=get_db(path); c.executescript('''CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,username TEXT UNIQUE NOT NULL,password_hash TEXT NOT NULL,role TEXT NOT NULL DEFAULT 'analyst',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);CREATE TABLE IF NOT EXISTS security_events(id INTEGER PRIMARY KEY AUTOINCREMENT,timestamp TEXT NOT NULL,ip_address TEXT,event_type TEXT NOT NULL,description TEXT NOT NULL,severity TEXT NOT NULL,risk_score INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'New',source TEXT);CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY AUTOINCREMENT,timestamp TEXT NOT NULL,event_id INTEGER,title TEXT NOT NULL,severity TEXT NOT NULL,description TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'New');CREATE TABLE IF NOT EXISTS ip_addresses(id INTEGER PRIMARY KEY AUTOINCREMENT,ip_address TEXT UNIQUE NOT NULL,event_count INTEGER NOT NULL DEFAULT 0,risk_score INTEGER NOT NULL DEFAULT 0,last_seen TEXT);CREATE TABLE IF NOT EXISTS network_scans(id INTEGER PRIMARY KEY AUTOINCREMENT,target TEXT NOT NULL,timestamp TEXT NOT NULL,result TEXT NOT NULL,ports_found INTEGER NOT NULL DEFAULT 0);CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY AUTOINCREMENT,filename TEXT NOT NULL,created_at TEXT NOT NULL);''');
+ if not c.execute("SELECT id FROM users WHERE username='admin'").fetchone(): c.execute('INSERT INTO users(username,password_hash,role) VALUES(?,?,?)',('admin',generate_password_hash('admin123'),'admin'))
+ c.commit(); c.close()
